@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5 — Unreleased
+
+- Check AI-Hulud Git blob IDs across outgoing history, including binaries.
+- Flag delivery Actions, editor and package commands, and runtime indicators.
+- Preserve existing privacy checks and restrict fixture exceptions to their existing scope.
+
 ## 0.4.4 — 2026-11-11
 
 - Parse npm manifests and lockfiles structurally for source-readiness checks.
