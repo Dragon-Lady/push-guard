@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
+from . import ai_hulud, pyghost
+
 
 ZERO_SHA = "0" * 40
 
@@ -2290,6 +2292,10 @@ def _scan_content_rules(text: str, path: str) -> list[SecretFinding]:
     lines = text.splitlines()
     metadata = _scan_npm_document(text, path)
     findings = list(metadata or [])
+    for kind, number, reason in pyghost.inspect(text, path):
+        findings.append(SecretFinding("pyghost." + kind, path, number, reason, "<redacted>"))
+    for kind, number, reason in ai_hulud.inspect(text, path):
+        findings.append(SecretFinding("ai_hulud." + kind, path, number, reason, "<redacted>"))
     for index, line in enumerate(lines):
         if metadata is None:
             findings.extend(_scan_line_for_npm_v12_readiness(line, path, index + 1))
@@ -2443,6 +2449,7 @@ def _diffs_for_push_ref(repo: Path, local_sha: str, remote_sha: str, remote_name
             [
                 "show",
                 "--format=",
+                "--full-index",
                 "--unified=2147483647",
                 "--no-ext-diff",
                 "--no-textconv",
@@ -2483,6 +2490,15 @@ def _scan_diff(
             changed = False
             current_path = "<diff>"
             in_hunk = False
+            continue
+        # Compare Git's raw post-image ID before any text decoding or line
+        # normalization. The per-commit diff includes later-deleted content.
+        if not in_hunk and line.startswith("index "):
+            match = re.fullmatch(r"index [0-9a-f]{40}\.\.([0-9a-f]{40})(?: [0-7]+)?", line)
+            if match and match[1] in ai_hulud.BLOBS:
+                findings.append(SecretFinding(
+                    "ai_hulud.blob", "<matched blob>", 0, "Exact AI-Hulud Git blob match", "<redacted>",
+                ))
             continue
         if not in_hunk and line.startswith("+++ "):
             current_path = _decode_diff_path(line[4:])

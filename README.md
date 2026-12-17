@@ -7,6 +7,20 @@ matched values, and exits nonzero so Git blocks the push.
 
 > Built and maintained by Dragon Lady - [github.com/Dragon-Lady](https://github.com/Dragon-Lady) - X: [@answerislove2](https://x.com/answerislove2)
 
+## 0.4.5 — AI-Hulud review
+
+The offline scan checks every outgoing commit for the five published Git object
+IDs, including renamed or later deleted files. It checks common workflow and
+composite Action references, editor startup tasks, always-applied Cursor
+instructions and package script commands. A matching loader path, runtime
+marker or matching object blocks the push for review. A block alone cannot
+establish execution. Consult the [AIR indicator appendix](https://www.air.security/blog-posts/ai-hulud).
+
+The text checks recognize common YAML, JSON, JSON with comments and command
+forms. Dynamic expressions, aliases and shell expansion need manual review.
+Review workflow and editor changes before opening a checkout. A local hook
+only checks pushes from checkouts where that hook is active.
+
 ## 0.4.4: dependency and loader context
 
 The npm readiness rules parse complete `package.json`, `package-lock.json` and
@@ -616,3 +630,16 @@ Apache-2.0.
 Complementary **read-only** tools in the same security kit:
 
 - **actions-warden** (PyPI, Dragon Lady) — read-only auditor for risky or injected GitHub Actions workflow config under `.github/workflows/`. After token theft, CI injection is a common next step. `pipx install actions-warden` then `actions-warden /path/to/repo`. Does not execute workflows or modify files. https://github.com/Dragon-Lady/actions-warden · https://pypi.org/project/actions-warden/
+
+### PyGhost checks
+
+The guard checks exact dependency pins, reported SHA-256 references in Python
+metadata, and distinctive administrator or hosting markers in Python files.
+Package scans also check archive bytes up to the member size limit. A match
+does not prove that code ran. Stop before building suspect source packages.
+If a build already ran, isolate the environment and review reachable credentials
+and bot access from a trusted system. A generic Telegram URL or a custom build
+backend alone is insufficient evidence.
+
+Sources include [OX Security's report](https://www.ox.security/blog/pyghost-malicious-pypi-packages-backdoor-pyhost-cloud-for-a-telegram-bot-pushing-illegal-content/)
+and [MAL-2026-22006](https://osv.dev/vulnerability/MAL-2026-22006).
