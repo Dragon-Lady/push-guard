@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+from . import pyghost
 from .guard import (
     PushGuardInspectionError,
     SecretFinding,
@@ -113,6 +114,10 @@ def scan_distribution(
     terms = load_blocked_terms(repo)
     private_paths = load_private_path_patterns(repo)
     archive_path = Path(archive)
+    if not privacy_only and archive_path.is_file() and archive_path.stat().st_size <= MAX_MEMBER_BYTES:
+        with archive_path.open("rb") as handle:
+            if pyghost.archive_match(handle.read(MAX_MEMBER_BYTES + 1)):
+                return [SecretFinding("pyghost.archive", "<archive>", 0, "Known PyGhost source archive", "<redacted>")]
     findings: list[SecretFinding] = []
     seen: set[str] = set()
     total_bytes = 0
@@ -156,6 +161,8 @@ def scan_distribution(
         data = stream.read(declared_size + 1)
         if len(data) != declared_size:
             raise PushGuardInspectionError("distribution member size mismatch")
+        if not privacy_only and data.startswith(b"\x1f\x8b") and pyghost.archive_match(data):
+            findings.append(SecretFinding("pyghost.archive", safe_name, 0, "Known PyGhost archive in distribution", "<redacted>"))
         if b"\0" in data[:4096]:
             return
         text = data.decode("utf-8-sig", errors="replace")
