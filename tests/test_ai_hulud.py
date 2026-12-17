@@ -83,3 +83,8 @@ def test_deleted_blob_in_outgoing_history(tmp_path: Path, monkeypatch):
 def test_cache_and_echo():
     assert "ai_hulud.cache" in rules(str(Path(".cheopis", "bun", "placeholder.txt")), "inert")
     assert not rules("package.json", {"scripts": {"test": "echo " + REF}})
+
+
+def test_jsonc_comment_after_trailing_comma():
+    task = '{"tasks":[{"runOptions":{"runOn":"folderOpen"}, "command":"' + REF + '", // comment\n}, /* end */ ]}'
+    assert "ai_hulud.trigger" in rules(".vscode/tasks.json", task)

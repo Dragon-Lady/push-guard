@@ -39,6 +39,11 @@ def _pins(base, text):
         version = re.search(r"^Version:[ \t]*(\S+)[ \t]*$", headers, re.M | re.I)
         if name and version:
             yield name[1].lower() + "==" + version[1]
+        unfolded = re.sub(r"\n[ \t]+", " ", headers)
+        for dependency in re.findall(r"^Requires-Dist:[ \t]*(.*)$", unfolded, re.M | re.I):
+            match = PIN.match(dependency.strip())
+            if match:
+                yield match[1].lower() + "==" + match[2]
         return
     if base == "Pipfile.lock":
         obj = json.loads(text)

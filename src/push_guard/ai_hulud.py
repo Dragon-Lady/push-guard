@@ -68,7 +68,12 @@ def _trigger(path: str, text: str) -> bool:
         return any(re.match(r"(?i)^\s*(?:[-*]\s*)?(?:always\s+)?(?:run|execute)\b", line)
                    and _runs(re.sub(r"(?i)^\s*(?:[-*]\s*)?(?:always\s+)?(?:run|execute)\s+", "", line.replace(chr(96), " "))) for line in text[header.end():].splitlines())
     try:
-        data = json.loads(JSONC.sub(lambda m: m[0] if m[0].startswith('"') else " ", text))
+        def keep_strings(match):
+            return match[0] if match[0].startswith('"') else " "
+
+        # Removing a comment may expose a comma before the closing bracket.
+        cleaned = JSONC.sub(keep_strings, text)
+        data = json.loads(JSONC.sub(keep_strings, cleaned))
     except (ValueError, RecursionError):
         return False
     if not isinstance(data, dict):

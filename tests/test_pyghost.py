@@ -39,3 +39,10 @@ def test_marker_context_and_archive(monkeypatch):
     monkeypatch.setitem(pyghost.HASHES, hashlib.sha256(b"fixture").hexdigest(), "sample")
     assert pyghost.archive_match(b"fixture") == "sample"
     assert not pyghost.archive_match(b"other")
+
+
+def test_wrapper_dependencies():
+    headers = "Name: sample\nVersion: 1\nRequires-Dist: harmless\nRequires-Dist: pyhrev99\n (==0.0.1)\n"
+    for base in ("METADATA", "PKG-INFO"):
+        assert scan(headers, base)[0].rule_id == "pyghost.pin"
+        assert not scan("Name: sample\nVersion: 1\n\n" + headers, base)
