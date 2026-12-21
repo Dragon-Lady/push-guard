@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from . import ai_hulud, pyghost
+from . import ai_hulud, fork_build, pyghost
 
 
 ZERO_SHA = "0" * 40
@@ -2292,6 +2292,8 @@ def _scan_content_rules(text: str, path: str) -> list[SecretFinding]:
     lines = text.splitlines()
     metadata = _scan_npm_document(text, path)
     findings = list(metadata or [])
+    for kind, number, reason in fork_build.inspect(text, path):
+        findings.append(SecretFinding("fork_build." + kind, path, number, reason, "<redacted>"))
     for kind, number, reason in pyghost.inspect(text, path):
         findings.append(SecretFinding("pyghost." + kind, path, number, reason, "<redacted>"))
     for kind, number, reason in ai_hulud.inspect(text, path):
