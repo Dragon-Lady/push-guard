@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.6 — 2026-12-20
+
+- Check outgoing npm, Python and preview build configurations for fork PR
+  campaign indicators. Review correlated relay markers in JavaScript.
+- Test a split change reverted in the same outgoing range through the
+  pre-push and manual scan paths. Preserve redaction and fixture policy.
+
 ## 0.4.5 — 2026-12-17
 
 - Flag exact PyGhost pins, reported archive digests and correlated Python hook indicators.

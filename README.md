@@ -7,6 +7,21 @@ matched values, and exits nonzero so Git blocks the push.
 
 > Built and maintained by Dragon Lady - [github.com/Dragon-Lady](https://github.com/Dragon-Lady) - X: [@answerislove2](https://x.com/answerislove2)
 
+## 0.4.6 — Fork pull request builds
+
+Push Guard checks each outgoing commit, including changes reverted before
+the push. It flags configured npm helper invocations, a specific in-tree
+Python build backend and known helper names in Vercel or Netlify build
+commands. A JavaScript file combining environment access, encryption and
+a public notification relay also prompts review. A service name alone
+does not trigger this rule. New findings omit the matched command.
+
+Review the revision and who could access its CI artifacts. These offline
+checks cover common direct commands. Dynamic scripts, malformed metadata
+and custom wrappers may need manual review. Legitimate tools can share
+these patterns. The hook cannot see other contributors' fork pushes or
+prove a workflow ran. See the [incident report](https://www.stepsecurity.io/blog/massimotest2028-pull-request-ci-attack).
+
 ## 0.4.5 — AI-Hulud review
 
 The offline scan checks every outgoing commit for the five published Git object
