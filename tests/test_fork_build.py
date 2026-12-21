@@ -68,3 +68,21 @@ def test_independent_commands_and_multiline_settings():
     assert hits("netlify.toml", '[build]\ncommand = """npm ci\nnode docs_check.mjs"""')
     assert not hits("vercel.json", '{"buildCommand":"node normal.js build_check.mjs"}')
     assert not hits("vercel.json", '{"buildCommand":"echo work # node build_check.mjs"}')
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_continued_runtime(newline):
+    cmd = "node \\" + newline + " ./scripts/capture-secret.cjs"
+    assert hits("package.json", json.dumps({"scripts": {"check": cmd}}))
+    assert hits("vercel.json", json.dumps({"buildCommand": cmd}))
+    assert not hits("package.json", json.dumps({"scripts": {"check": cmd.replace("\\", "")}}))
+
+
+def test_preload_argument_is_not_entry_point():
+    def script(cmd):
+        return hits("package.json", json.dumps({"scripts": {"test": cmd}}))
+
+    assert script("node --require ./setup.js ./ci_env_check.mjs")
+    assert script("node -r ./setup.js --import ./other.js ./ci_env_check.mjs")
+    assert not script("node --eval 'noop' ./ci_env_check.mjs")
+    assert not script("node -r ./setup.js ./ordinary.js ./ci_env_check.mjs")

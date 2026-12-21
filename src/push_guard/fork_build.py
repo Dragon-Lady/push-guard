@@ -20,8 +20,23 @@ RUNTIMES = {"node", "node.exe", "bun", "python", "python3"}
 RELAY = re.compile(r"(?<![\w.-])ntfy\.sh(?=[:/'\"\s]|$)", re.I)
 
 
+VALUE_OPTIONS = {
+    "-r", "--require", "--import", "--loader", "--experimental-loader",
+    "-C", "--conditions", "--env-file", "--env-file-if-exists",
+}
+# Remove escaped physical newlines before tokenization. Preserve paired
+# backslashes and single-quoted text.
+_CONTINUATION = re.compile(r"'[^']*'|\\(?:\r?\n|.)")
+
+
 def _runs(command, names):
-    if not isinstance(command, str) or not any(name in command for name in names):
+    if not isinstance(command, str):
+        return False
+    if "\\" in command:
+        command = _CONTINUATION.sub(
+            lambda m: "" if m[0].endswith("\n") else m[0], command
+        )
+    if not any(name in command for name in names):
         return False
     for line in command.splitlines():
         try:
@@ -44,7 +59,15 @@ def _runs_line(line, names):
             if re.match(r"^[A-Za-z_]\w*=", token) or token == "env":
                 continue
             state = "runtime" if token.split("/")[-1] in RUNTIMES else "skip"
+        elif state == "option-value":
+            state = "runtime"
         elif state == "runtime":
+            if token in VALUE_OPTIONS:
+                state = "option-value"
+                continue
+            if token in {"-e", "--eval", "-p", "--print", "-c", "-m"}:
+                state = "skip"
+                continue
             if token.startswith("-"):
                 continue
             if token.split("/")[-1] in names:
