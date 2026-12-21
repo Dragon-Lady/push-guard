@@ -20,8 +20,8 @@ RUNTIMES = {"node", "node.exe", "bun", "python", "python3"}
 RELAY = re.compile(r"(?<![\w.-])ntfy\.sh(?=[:/'\"\s]|$)", re.I)
 
 
+PRELOAD = {"-r", "--require", "--import", "--loader", "--experimental-loader"}
 VALUE_OPTIONS = {
-    "-r", "--require", "--import", "--loader", "--experimental-loader",
     "-C", "--conditions", "--env-file", "--env-file-if-exists",
 }
 # Remove escaped physical newlines before tokenization. Preserve paired
@@ -59,9 +59,20 @@ def _runs_line(line, names):
             if re.match(r"^[A-Za-z_]\w*=", token) or token == "env":
                 continue
             state = "runtime" if token.split("/")[-1] in RUNTIMES else "skip"
-        elif state == "option-value":
+        elif state in {"preload", "option-value"}:
+            if state == "preload" and token.split("/")[-1] in names:
+                return True
             state = "runtime"
         elif state == "runtime":
+            option, equals, value = token.partition("=")
+            if option in PRELOAD:
+                if not equals:
+                    state = "preload"
+                elif value.split("/")[-1] in names:
+                    return True
+                continue
+            if token.startswith("-r") and token[2:].split("/")[-1] in names:
+                return True
             if token in VALUE_OPTIONS:
                 state = "option-value"
                 continue

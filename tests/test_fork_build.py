@@ -86,3 +86,13 @@ def test_preload_argument_is_not_entry_point():
     assert script("node -r ./setup.js --import ./other.js ./ci_env_check.mjs")
     assert not script("node --eval 'noop' ./ci_env_check.mjs")
     assert not script("node -r ./setup.js ./ordinary.js ./ci_env_check.mjs")
+
+
+@pytest.mark.parametrize("arg", ["--import ", "--require=", "-r ", "-r", "--loader="])
+def test_preloaded_helper(arg):
+    def script(option):
+        value = "node " + option + "./ci_env_check.mjs ./ordinary.js"
+        return hits("package.json", json.dumps({"scripts": {"check": value}}))
+
+    assert script(arg)
+    assert not script("--env-file ")
