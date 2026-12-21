@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.6 (Unreleased)
+## 0.4.6 — 2026-12-20
 
 - Check outgoing npm, Python and preview build configurations for fork PR
   campaign indicators. Review correlated relay markers in JavaScript.
