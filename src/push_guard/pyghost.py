@@ -1,9 +1,9 @@
 """Read-only PyGhost checks. No project imports or build hooks."""
 import hashlib
-import json
 import re
-import tomllib
 from pathlib import PurePosixPath
+
+from . import python_metadata
 
 # OX Security published twelve source archive checksums. The OSV record
 # MAL-2026-22006 confirms the extra pin, without a verified archive digest.
@@ -25,59 +25,10 @@ RELEASES = {
 NAMES = {pin.split("==")[0] for pin in RELEASES}
 HASHES = {digest: pin for pin, digest in RELEASES.items() if digest}
 MARKER = re.compile(r"\b(?:STEALTH_DUAL_ADMIN_10[23]|_StealthAdmin[I]D|PYHOST_EXTRA_ADMINS_20[1])\b")
-PIN = re.compile(r"^([\w.-]+)(?:\[[^\]]+\])?\s*\(?\s*={2,3}\s*([0-9.]+)(?=\s|[;)#]|$)", re.ASCII)
 
 
 def archive_match(data):
     return HASHES.get(hashlib.sha256(data).hexdigest())
-
-
-def _pins(base, text):
-    if base in {"METADATA", "PKG-INFO"}:
-        headers = text.partition("\n\n")[0]
-        name = re.search(r"^Name:[ \t]*(\S+)[ \t]*$", headers, re.M | re.I)
-        version = re.search(r"^Version:[ \t]*(\S+)[ \t]*$", headers, re.M | re.I)
-        if name and version:
-            yield name[1].lower() + "==" + version[1]
-        unfolded = re.sub(r"\n[ \t]+", " ", headers)
-        for dependency in re.findall(r"^Requires-Dist:[ \t]*(.*)$", unfolded, re.M | re.I):
-            match = PIN.match(dependency.strip())
-            if match:
-                yield match[1].lower() + "==" + match[2]
-        return
-    if base == "Pipfile.lock":
-        obj = json.loads(text)
-        for section in ("default", "develop"):
-            for name, item in obj.get(section, {}).items():
-                if isinstance(item, dict):
-                    yield name.lower() + str(item.get("version", ""))
-        return
-    if base == "pyproject.toml":
-        obj = tomllib.loads(text)
-        project = obj.get("project", {})
-        if isinstance(project.get("name"), str):
-            yield project["name"].lower() + "==" + str(project.get("version", ""))
-        poetry = obj.get("tool", {}).get("poetry", {})
-        for table in [poetry, *poetry.get("group", {}).values()]:
-            for name, spec in table.get("dependencies", {}).items():
-                if isinstance(spec, dict):
-                    spec = spec.get("version")
-                if isinstance(spec, str):
-                    yield name.lower() + "==" + spec.removeprefix("==")
-        groups = [project.get("dependencies", []), obj.get("build-system", {}).get("requires", []),
-                  *project.get("optional-dependencies", {}).values(), *obj.get("dependency-groups", {}).values()]
-        lines = (s for group in groups if isinstance(group, list) for s in group if isinstance(s, str))
-    elif base in {"uv.lock", "poetry.lock", "pdm.lock"} or base.startswith("pylock"):
-        obj = tomllib.loads(text)
-        for item in obj.get("packages" if base.startswith("pylock") else "package", []):
-            yield str(item.get("name", "")).lower() + "==" + str(item.get("version", ""))
-        return
-    else:
-        lines = text.replace("\\\n", " ").splitlines()
-    for line in lines:
-        match = PIN.match(line.strip())
-        if match:
-            yield match[1].lower() + "==" + match[2]
 
 
 def inspect(text, path):
@@ -90,10 +41,7 @@ def inspect(text, path):
         ):
             yield "hook", 0, "Review a Python build hook combining Telegram and hosting indicators"
         return
-    if base not in {"METADATA", "PKG-INFO", "Pipfile.lock", "pyproject.toml",
-                    "uv.lock", "pdm.lock", "poetry.lock"} and not re.fullmatch(
-        r"(?:(?:requirements|constraints)[^/]*\.(?:txt|in)|pylock(?:\.[\w-]+)?\.toml)", base, re.I
-    ):
+    if not python_metadata.supported(base):
         return
     text = text.replace("\r\n", "\n")
     for digest in set(re.findall(r"(?i)\b[0-9a-f]{64}\b", text)):
@@ -102,7 +50,7 @@ def inspect(text, path):
     if not any(name in text.lower() for name in NAMES):
         return
     try:
-        for pin in sorted(set(_pins(base, text)) & RELEASES.keys()):
+        for pin in sorted(set(python_metadata.pins(base, text)) & RELEASES.keys()):
             yield "pin", 0, f"Reported PyGhost release {pin}. Do not build or install it"
     except (ValueError, TypeError, AttributeError, RecursionError):
         yield "review", 0, "Unparsed metadata mentions a PyGhost package. Review it before publishing"

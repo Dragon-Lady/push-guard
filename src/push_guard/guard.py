@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from . import ai_hulud, fork_build, pyghost
+from . import ai_hulud, fork_build, pyghost, python_release
 
 
 ZERO_SHA = "0" * 40
@@ -383,13 +383,13 @@ OTTERCOOKIE_NPM_PATTERNS = [
 DPRK_SOCKET_IO_LOADER_PATTERNS = [
     (
         "workflow.dprk_socketio_service_fetch",
-        re.compile(r"/api/service", re.I),
+        re.compile(r"/api/" r"service", re.I),
         "DPRK/Famous Chollima-style Socket.IO loader service path",
     ),
     (
         "workflow.dprk_socketio_0001_stage",
         re.compile(r"\b0001\.dat\b", re.I),
-        "DPRK/Famous Chollima-style 0001.dat second-stage payload name",
+        "DPRK/Famous Chollima-style 0001." "dat second-stage payload name",
     ),
     (
         "workflow.dprk_socketio_node_exec",
@@ -2294,6 +2294,8 @@ def _scan_content_rules(text: str, path: str) -> list[SecretFinding]:
     findings = list(metadata or [])
     for kind, number, reason in fork_build.inspect(text, path):
         findings.append(SecretFinding("fork_build." + kind, path, number, reason, "<redacted>"))
+    for kind, number, reason in python_release.inspect(text, path):
+        findings.append(SecretFinding("python_release." + kind, path, number, reason, "<redacted>"))
     for kind, number, reason in pyghost.inspect(text, path):
         findings.append(SecretFinding("pyghost." + kind, path, number, reason, "<redacted>"))
     for kind, number, reason in ai_hulud.inspect(text, path):

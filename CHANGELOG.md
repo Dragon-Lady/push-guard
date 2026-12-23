@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.7 — 2026-12-22
+
+- Review compromised PyMilvus pins and checksums, and combinations of Python
+  credential store references, network activity and collection indicators.
+- Check the release commit and package initializer before import. Compare
+  distributed Python modules with Git and separate private scanning from builds.
+
 ## 0.4.6 — 2026-12-20
 
 - Check outgoing npm, Python and preview build configurations for fork PR
