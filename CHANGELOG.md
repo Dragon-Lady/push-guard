@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.7 — 2026-12-22
 
 - Review compromised PyMilvus pins and checksums, and combinations of Python
   credential store references, network activity and collection indicators.

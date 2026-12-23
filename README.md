@@ -7,7 +7,7 @@ matched values, and exits nonzero so Git blocks the push.
 
 > Built and maintained by Dragon Lady - [github.com/Dragon-Lady](https://github.com/Dragon-Lady) - X: [@answerislove2](https://x.com/answerislove2)
 
-## Python release checks in development
+## 0.4.7 — Python release checks
 
 Push Guard checks exact PyMilvus release pins in supported requirements,
 lockfiles and Python metadata. It checks reported file digests and looks for
