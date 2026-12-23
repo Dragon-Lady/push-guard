@@ -20,9 +20,14 @@ jobs:
           mode: firewall-free
           firewall-version: '1.15.4'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Verify source and initializer before import
+        run: python -I .github/check_release.py
       - name: Install test dependencies
         run: sfw pip install ".[test]"
       - name: Run all tests
@@ -38,13 +43,20 @@ jobs:
           mode: firewall-free
           firewall-version: '1.15.4'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+      - name: Verify source and initializer before import
+        run: python -I .github/check_release.py
       - name: Build sdist and wheel
         run: |
           sfw pip install build==1.6.1 setuptools==84.2.1 wheel==0.48.0
           python -m build --no-isolation
+      - name: Verify distributions against the tested commit
+        run: python -I .github/check_release.py dist
       - name: Scan complete distributions
         run: PYTHONPATH=src python -m push_guard scan-package --repo . dist/*
 

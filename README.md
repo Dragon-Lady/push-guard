@@ -7,6 +7,20 @@ matched values, and exits nonzero so Git blocks the push.
 
 > Built and maintained by Dragon Lady - [github.com/Dragon-Lady](https://github.com/Dragon-Lady) - X: [@answerislove2](https://x.com/answerislove2)
 
+## Python release checks in development
+
+Push Guard checks exact PyMilvus release pins in supported requirements,
+lockfiles and Python metadata. It checks reported file digests and looks for
+multiple credential stores plus a network operation and a collection signal
+in one Python file. The scanner only reads text and archive data. It does not
+execute package code. See [incident details and reported checksums](https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer).
+
+Review a finding before installing, importing or publishing. Legitimate
+credential tooling can match. Split operations, dynamically computed values,
+opaque files and indirect dependencies can escape these checks. Run the full
+package scan for the detection rules. Privacy-only mode remains limited to
+privacy checks.
+
 ## 0.4.6 — Fork pull request builds
 
 Push Guard checks each outgoing commit, including changes reverted before
