@@ -43,10 +43,12 @@ def read_source():
     normalized = re.sub(rb'(?m)^__version__ = "[0-9]+\.[0-9]+\.[0-9]+(?:\.dev[0-9]+)?"$',
                         b'__version__ = "VERSION"', files[init], count=1)
     require(hashlib.sha256(normalized).hexdigest() == INITIALIZER, "Review initializer change")
-    return f"{package}-{version}", files
+    scripts = "[console_scripts]\n" + "".join(
+        f"{key} = {target}\n" for key, target in sorted(config["scripts"].items()))
+    return f"{package}-{version}", files, scripts.encode(), commit
 
 
-def verify(directory, stem, files):
+def verify(directory, stem, files, scripts, commit):
     wheel = directory / (stem + "-py3-none-any.whl")
     source = directory / (stem + ".tar.gz")
     require(set(directory.iterdir()) == {wheel, source} and not any(
@@ -54,24 +56,37 @@ def verify(directory, stem, files):
     with zipfile.ZipFile(wheel) as z:
         names = z.namelist()
         require(len(names) == len(set(names)), "Duplicate wheel path")
-        actual = {n for n in names if not n.startswith(stem + ".dist-info/")}
-        require(actual == set(files), "Unexpected wheel contents")
-        for n, data in files.items():
+        info = stem + ".dist-info/"
+        generated = {info + n for n in ("METADATA", "WHEEL", "RECORD", "top_level.txt")}
+        expected = {**files, info + "entry_points.txt": scripts,
+                    info + "licenses/LICENSE": git("show", commit + ":LICENSE")}
+        require(set(names) == set(expected) | generated, "Unexpected wheel contents")
+        for n, data in expected.items():
             require(z.getinfo(n).file_size == len(data) and z.read(n) == data, "Wheel mismatch")
     with tarfile.open(source, "r:gz") as t:
         names = t.getnames()
         require(len(names) == len(set(names)) and all(m.isdir() or m.isfile() for m in t),
                 "Duplicate or nonregular source entry")
-        expected = {f"{stem}/src/{n}": data for n, data in files.items()}
-        actual = {n for n in names if n.startswith(stem + "/src/") and n.endswith(".py")}
-        require(actual == set(expected), "Unexpected packaged source files")
-        for n, data in expected.items():
-            require(t.getmember(n).size == len(data) and t.extractfile(n).read() == data,
+        egg = "src/" + stem.split("-", 1)[0] + ".egg-info/"
+        metadata = {"PKG-INFO"} | {egg + n for n in (
+            "PKG-INFO", "SOURCES.txt", "dependency_links.txt", "requires.txt", "top_level.txt")}
+        expected = {"src/" + n: data for n, data in files.items()}
+        for name in ("LICENSE", "pyproject.toml", "MANIFEST.in", "README.md", "CHANGELOG.md"):
+            expected[name] = git("show", commit + ":" + name)
+        expected["setup.cfg"] = b"[egg_info]\ntag_build = \ntag_date = 0\n\n"
+        expected[egg + "entry_points.txt"] = scripts
+        actual = {m.name for m in t if m.isfile()}
+        require(actual == {stem + "/" + n for n in set(expected) | metadata},
+                "Unexpected source archive contents")
+        for name, data in expected.items():
+            member = t.getmember(stem + "/" + name)
+            require(member.size == len(data) and t.extractfile(member).read() == data,
                     "Source archive mismatch")
 
 
+
 if __name__ == "__main__":
-    stem, files = read_source()
+    source = read_source()
     if len(sys.argv) == 2:
-        verify(Path(sys.argv[1]), stem, files)
-    print("Release checks passed for", stem)
+        verify(Path(sys.argv[1]), *source)
+    print("Release checks passed for", source[0])
